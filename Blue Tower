@@ -1,3 +1,13 @@
+-- ==========================================
+-- 0. نظام القفل الشامل لمنع اللاق والتداخل (صارم)
+-- ==========================================
+if getgenv().IsTeleporting then
+    warn("هنالك انتقال قيد التنفيذ حالياً، يرجى الانتظار حتى يكتمل!")
+    return
+end
+
+getgenv().IsTeleporting = true
+
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
@@ -88,9 +98,8 @@ local function slowFlyTo(targetCFrame, duration)
         bv.Parent = rootPart
     end
     
-    local targetPos = targetCFrame + Vector3.new(0, 3, 0)
     local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Linear)
-    local tween = TweenService:Create(rootPart, tweenInfo, {CFrame = targetPos})
+    local tween = TweenService:Create(rootPart, tweenInfo, {CFrame = targetCFrame})
     
     tween:Play()
     tween.Completed:Wait()
@@ -106,45 +115,42 @@ end
 
 local function goToBlueTower()
     local rootPart = getRoot()
-    if not rootPart then return end
+    if not rootPart then 
+        getgenv().IsTeleporting = false
+        return 
+    end
 
     local blackBlock = workspace:FindFirstChild("SpawnLocation")
-    local map = workspace:FindFirstChild("Map")
-    local blueTower = map and map:FindFirstChild("Blue") and map.Blue:FindFirstChild("Tower") and map.Blue.Tower:FindFirstChild("Part")
-    
-    local blueFolder = map and map:FindFirstChild("Blue")
-    local blueLadderModel = blueFolder and blueFolder:FindFirstChild("Hole") and blueFolder.Hole:FindFirstChild("Ladder")
-    local blueLadderPart = blueLadderModel and (blueLadderModel:FindFirstChild("Smooth Block Model") or blueLadderModel:FindFirstChildWhichIsA("BasePart"))
-
     local myTeam = player.Team and player.Team.Name or ""
     
     if string.match(string.lower(myTeam), "blue") then
-        if blueTower then
-            slowFlyTo(blueTower.CFrame, 1.5)
+        local blueTowerPart = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Blue") and workspace.Map.Blue:FindFirstChild("Tower") and workspace.Map.Blue.Tower:FindFirstChild("Part")
+        if blueTowerPart then
+            slowFlyTo(blueTowerPart.CFrame + Vector3.new(0, 3, 0), 1.5)
         end
         stopFlying()
     else
-        -- الذهاب إلى البلوك الأسود والانتظار 5 ثواني
+        -- 1. الذهاب إلى البلوك الأسود والانتظار 5 ثواني
         if blackBlock then
-            slowFlyTo(blackBlock.CFrame, 4)
+            slowFlyTo(blackBlock.CFrame + Vector3.new(0, 3, 0), 4)
             task.wait(5)
         end
         
-        -- الانتقال إلى أسفل الدرج الأزرق
-        if blueLadderPart then
-            local stepOffset = Vector3.new(0, -1, 2)
-            local targetLadderCFrame = CFrame.new(blueLadderPart.Position + stepOffset)
-            
-            slowFlyTo(targetLadderCFrame, 6)
-        end
+        -- 2. الانتقال بدقة صارمة إلى إحداثيات الدرج الأزرق الظاهرة في الصورة (NotDirt)
+        local exactBlueLadderPos = Vector3.new(-84.383, 2.729, -150.000) + Vector3.new(0, 3, 0)
+        slowFlyTo(CFrame.new(exactBlueLadderPos), 6)
         
-        -- إكمال الطريق إلى البرج الأزرق
-        if blueTower then
-            slowFlyTo(blueTower.CFrame, 5)
-        end
+        -- 3. التوقف الإجباري لمدة ثانيتين بالضبط في مكان الدرج الأزرق
+        task.wait(2)
+        
+        -- 4. إكمال الطريق بدقة إلى إحداثيات البرج الأزرق الظاهرة في الصورة
+        local exactBlueTowerPos = Vector3.new(-28.090, 68.800, -51.624) + Vector3.new(0, 3, 0)
+        slowFlyTo(CFrame.new(exactBlueTowerPos), 5)
         
         stopFlying()
     end
+    
+    getgenv().IsTeleporting = false 
 end
 
 -- ==========================================
@@ -152,3 +158,4 @@ end
 -- ==========================================
 createWelcomeGUI()
 goToBlueTower()
+--برج الازرق
